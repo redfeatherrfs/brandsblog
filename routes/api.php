@@ -20,7 +20,7 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 });
 
 Route::controller(ApiController::class)->middleware('api')->group(function() {
-    Route::get('blogs/{brand:name}', 'getAllBlogsForABrand');
-    Route::get('{brand}', 'show');
+    Route::get('blogs/{brand:slug}', 'getAllBlogsForABrand');
+    Route::get('blog/{blog:slug}', 'show');
 });
 

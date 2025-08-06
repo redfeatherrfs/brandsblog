@@ -7,6 +7,8 @@
         <link href="https://cdn.jsdelivr.net/npm/@ttskch/select2-bootstrap4-theme@x.x.x/dist/select2-bootstrap4.min.css"
             rel="stylesheet">
 
+        {{-- Import Tinymce script --}}
+        <script src="{{ asset('admin/plugins/tinymce/tinymce.min.js') }}" referrerpolicy="origin"></script>
 
         <style>
             .select2-container--bootstrap4 .select2-selection__clear {
@@ -16,6 +18,7 @@
             }
         </style>
     @endsection
+
     <section class="content">
         <!-- Default box -->
         <div class="row">
@@ -39,7 +42,7 @@
                                         <label for="title" class="form-label">Title <span
                                                 class="text-danger fw-bold">*</span></label>
                                         <input type="text" class="form-control @error('title') is-invalid @enderror"
-                                            name="title" id="title" required
+                                            placeholder="Blog Title" name="title" id="title" required
                                             value="{{ old('title', $blog->title) }}">
                                         @error('title')
                                             <div class="invalid-feedback">
@@ -51,8 +54,8 @@
                                     <div class="form-group">
                                         <label for="content" class="form-label">Content <span
                                                 class="text-danger fw-bold">*</span></label>
-                                        <textarea class="form-control @error('content') is-invalid @enderror" name="content" id="content" required
-                                            rows="5">{{ old('content', $blog->content) }}</textarea>
+                                        <textarea class="form-control @error('content') is-invalid @enderror" name="content" id="content"
+                                            placeholder="Blog content">{{ old('content', $blog->content) }}</textarea>
                                         @error('content')
                                             <div class="invalid-feedback">
                                                 {{ $message }}
@@ -64,8 +67,9 @@
                                         <label for="image" class="form-label">Image</label>
                                         <input type="file" class="form-control @error('image') is-invalid @enderror"
                                             name="image" id="image" accept="image/*">
-                                        <small><a href="javascript:void(0)" class="view-image" data-toggle='modal' data-target='#view-image-modal'
-                                                data-image="{{ $blog->image }}">View image</a></small>
+                                        <small><a href="javascript:void(0)" class="view-image" data-toggle='modal'
+                                                data-target='#view-image-modal' data-image="{{ $blog->image_url }}">View
+                                                image</a></small>
                                         @error('image')
                                             <div class="invalid-feedback">
                                                 {{ $message }}
@@ -74,20 +78,43 @@
                                     </div>
 
                                     <div class="form-group">
-                                        <div class="custom-control custom-switch">
+                                        <div class="custom-control custom-switch custom-control-inline">
                                             <input type="checkbox" class="custom-control-input" id="is_archived"
                                                 name="is_archived" value="1" @checked(old('is_archived', $blog->is_archived))>
                                             <label class="custom-control-label" for="is_archived">Archive ?</label>
+                                            @error('is_archived')
+                                                <div class="invalid-feedback">
+                                                    {{ $message }}
+                                                </div>
+                                            @enderror
                                         </div>
-                                        @error('is_archived')
+
+                                        <div class="custom-control custom-switch custom-control-inline">
+                                            <input type="checkbox" class="custom-control-input" id="is_featured"
+                                                name="is_featured" value="1" @checked(old('is_featured', $blog->is_featured))>
+                                            <label class="custom-control-label" for="is_featured">Featured ?</label>
+                                            @error('is_featured')
+                                                <div class="invalid-feedback">
+                                                    {{ $message }}
+                                                </div>
+                                            @enderror
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="slug" class="form-label">Slug</label>
+                                        <input type="text" class="form-control @error('slug') is-invalid @enderror"
+                                            placeholder="Blog slug" name="slug" id="slug"
+                                            value="{{ old('slug', $blog->slug) }}">
+                                        @error('slug')
                                             <div class="invalid-feedback">
                                                 {{ $message }}
                                             </div>
                                         @enderror
                                     </div>
-                                </div>
 
-                                <div class="col-md-6">
                                     <div class="form-group">
                                         <label for="brand" class="form-label">Brand <span
                                                 class="text-danger fw-bold">*</span></label>
@@ -127,8 +154,8 @@
                                     <div class="form-group">
                                         <label for="tags" class="form-label">Tags <span
                                                 class="text-danger fw-bold">*</span></label>
-                                        <select class="custom-select @error('tags') is-invalid @enderror" name="tags[]"
-                                            id="tags" required multiple>
+                                        <select class="custom-select @error('tags') is-invalid @enderror"
+                                            name="tags[]" id="tags" required multiple>
                                             <option value="">Select tags</option>
                                             @foreach ($tags as $tag)
                                                 <option value="{{ $tag->id }}" @selected(in_array($tag->id, old('tags', array_column($blog->tags->toArray(), 'id'))))>
@@ -136,6 +163,18 @@
                                             @endforeach
                                         </select>
                                         @error('tags.*')
+                                            <div class="invalid-feedback">
+                                                {{ $message }}
+                                            </div>
+                                        @enderror
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label for="meta" class="form-label">SEO Tags <span
+                                                class="text-danger fw-bold">*</span></label>
+                                        <textarea name="meta_tags" id="meta" rows="5"
+                                            class="form-control @error('meta_tags') is-invalid @enderror" required>{{ old('meta_tags', $blog->meta_tags) }} </textarea>
+                                        @error('meta_tags')
                                             <div class="invalid-feedback">
                                                 {{ $message }}
                                             </div>
@@ -177,6 +216,7 @@
         <!-- /.card -->
 
     </section>
+
     @section('js')
         <script>
             $(function() {
@@ -195,12 +235,49 @@
                     placeholder: 'Select tags',
                     allowClear: true
                 })
+
+                tinymce.init({
+                    selector: 'textarea#content',
+                    menubar: false,
+                    plugins: [
+                        'anchor', 'autolink', 'charmap', 'codesample', 'emoticons', 'link', 'lists',
+                        'searchreplace', 'visualblocks', 'wordcount', 'code', 'image'
+                    ],
+                    toolbar: 'code | undo redo | blocks fontsize | bold italic underline strikethrough | image link | align lineheight | numlist bullist indent outdent | emoticons charmap | removeformat',
+                    image_title: true,
+                    automatic_uploads: true,
+                    file_picker_types: 'image',
+                    images_upload_url: "{{ route('admin.uploadBlogContentImage') }}",
+                    image_prepend_url: "{{ url('storage') }}/",
+                    relative_urls: false,
+                    remove_script_host: false,
+                    document_base_url: "{{ url('/') }}/",
+                    setup: function(editor) {
+                        editor.on('NodeChange', function(e) {
+                            if (e && e.element.nodeName.toLowerCase() === 'img') {
+                                var cls = e.element.getAttribute('class') || '';
+                                if (cls.indexOf('img-fluid') === -1) {
+                                    editor.dom.setAttrib(e.element, 'class', cls + 'img-fluid');
+                                }
+                            }
+                        });
+                    },
+                });
             })
 
             $('#view-image-modal').on('show.bs.modal', function() {
-                console.log(123);
+                $(this).find('.modal-body img').attr('src', $('.view-image').data('image'))
+            })
 
-                $(this).find('.modal-body img').attr('src', "{{ asset('storage/11111') }}".replace('11111', $('.view-image').data('image')))
+            $('form').submit(function(event) {
+                const content = tinymce.get('content').getContent({
+                    format: 'text'
+                }).trim();
+                if (content === '') {
+                    event.preventDefault();
+                    alert('The content field is required.');
+                    tinymce.get('content').focus();
+                }
             })
         </script>
     @endsection
